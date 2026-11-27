@@ -1,16 +1,20 @@
-"""The RoleGuard agent: Claude plans the check, calls the tools below, explains
+"""The RoleGuard agent: the AI model plans the check, calls the tools below, explains
 the impact and proposes a fix. It never applies a fix itself; a human approves.
 
-The loop is a plain Messages-API tool loop so every step can be shown on screen.
+It talks to any provider that offers an OpenAI-compatible chat API with tool calling
+(Google Gemini, Groq, OpenRouter, OpenAI, a local Ollama). The provider is chosen in
+.env with LLM_BASE_URL, LLM_API_KEY and LLM_MODEL. The loop is a plain tool loop so
+every step can be shown on screen.
 """
 import json
 
-import anthropic
+from openai import OpenAI
 
 from . import probe, workspace
 from .config import load_env, load_targets
 
 BASELINE = "baseline"
+MAX_TURNS = 20  # safety stop for the agent loop
 
 SYSTEM_PROMPT = """You are RoleGuard, an access-impact reviewer for an Odoo ERP/CRM system.
 
@@ -142,10 +146,13 @@ class RoleGuardAgent:
 
     def __init__(self, on_step=None):
         env = load_env()
-        self.model = env.get("ROLEGUARD_MODEL") or "claude-opus-5-5"
-        self.client = anthropic.Anthropic(api_key=env.get("ANTHROPIC_API_KEY") or None)
+        self.model = env["LLM_MODEL"]
+        # max_retries: free tiers answer 429 when the per-minute limit is hit; the SDK waits and retries.
+        self.client = OpenAI(api_key=env["LLM_API_KEY"], base_url=env["LLM_BASE_URL"], max_retries=6)
+        self.tools = [{"type": "function", "function": {
+            "name": t["name"], "description": t["description"], "parameters": t["input_schema"]}} for t in TOOLS]
         self.on_step = on_step or (lambda kind, text: None)
-        self.messages = []
+        self.messages = [{"role": "system", "content": SYSTEM_PROMPT}]
         self.proposed_fix = None      # {"path", "new_content", "explanation"} awaiting approval
         self.last_comparison = None   # result of the latest compare_snapshots call
 
@@ -175,42 +182,31 @@ class RoleGuardAgent:
     # ── the agent loop ──
 
     def _run(self) -> str:
-        while True:
-            response = self.client.beta.messages.create(
-                model=self.model,
-                max_tokens=16000,
-                system=SYSTEM_PROMPT,
-                tools=TOOLS,
-                messages=self.messages,
-                output_config={"effort": "medium"},
-                # If a safety classifier declines the request, retry on a fallback model.
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-            )
-            self.messages.append({"role": "assistant", "content": response.content})
-            text = "\n".join(b.text for b in response.content if b.type == "text").strip()
+        for _ in range(MAX_TURNS):
+            response = self.client.chat.completions.create(
+                model=self.model, messages=self.messages, tools=self.tools)
+            choice = response.choices[0]
+            message = choice.message
+            # Keep the assistant message exactly as returned (some providers attach extra fields).
+            self.messages.append(message.model_dump(exclude_none=True))
+            text = (message.content or "").strip()
 
-            if response.stop_reason == "refusal":
-                return "The AI model declined this request, so no review was produced."
-            if response.stop_reason == "max_tokens":
-                return text + "\n\n(The answer was cut off at the length limit.)"
-            if response.stop_reason != "tool_use":
+            if not message.tool_calls:
+                if choice.finish_reason == "length":
+                    text += " (The answer was cut off at the length limit.)"
                 return text
 
             if text:
                 self.on_step("note", text)
-            results = []
-            for block in response.content:
-                if block.type != "tool_use":
-                    continue
-                self.on_step("tool", STEP_LABEL.get(block.name, block.name))
+            for call in message.tool_calls:
+                name = call.function.name
+                self.on_step("tool", STEP_LABEL.get(name, name))
                 try:
-                    output, is_error = self._execute(block.name, block.input), False
+                    output = self._execute(name, json.loads(call.function.arguments or "{}"))
                 except Exception as error:  # report the failure to the model instead of crashing
-                    output, is_error = f"Tool failed: {error}", True
-                results.append({"type": "tool_result", "tool_use_id": block.id,
-                                "content": output, "is_error": is_error})
-            self.messages.append({"role": "user", "content": results})
+                    output = f"Tool failed: {error}"
+                self.messages.append({"role": "tool", "tool_call_id": call.id, "content": output})
+        return "Stopped: the agent used its maximum number of steps without finishing."
 
     def _execute(self, name: str, args: dict) -> str:
         if name == "get_code_change":
@@ -239,4 +235,5 @@ class RoleGuardAgent:
 
 
 def ai_available() -> bool:
-    return bool(load_env().get("ANTHROPIC_API_KEY"))
+    env = load_env()
+    return all(env.get(key) for key in ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL"))

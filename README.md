@@ -37,7 +37,7 @@ Two parts, kept separate on purpose:
 | Part | What it does | Why |
 |---|---|---|
 | **Probe** (plain Python, `roleguard/probe.py`) | Logs in as each role over Odoo's API and records what it can open, edit, delete and create, and which sensitive fields it sees | Every fact in the report comes from a real check, not from the model guessing. The probe is read-only. |
-| **Agent** (Claude with tools, `roleguard/agent.py`) | Reads the diff, decides what to run, calls the probe, judges each difference against the ticket, explains the cause and writes the fix | This is the reasoning a senior developer would do by hand |
+| **Agent** (an AI model with tools, `roleguard/agent.py`) | Reads the diff, decides what to run, calls the probe, judges each difference against the ticket, explains the cause and writes the fix | This is the reasoning a senior developer would do by hand |
 
 ### Agent tools
 
@@ -60,7 +60,7 @@ Two parts, kept separate on purpose:
 | Language | Python 3.11 |
 | System under test | Odoo 19 Community + PostgreSQL 16 |
 | Connection | Odoo XML-RPC external API |
-| AI model | Claude (Anthropic Python SDK, Messages API with tool use) |
+| AI model | Any model behind an OpenAI-compatible API with tool calling (Google Gemini, Groq, OpenAI, a local Ollama); chosen in `.env` |
 | Screen | Streamlit |
 
 No agent framework is used; the tool loop is about 40 lines in `roleguard/agent.py`.
@@ -69,8 +69,8 @@ No agent framework is used; the tool loop is about 40 lines in `roleguard/agent.
 
 1. You need an Odoo 19 Community checkout with its Python environment, and PostgreSQL.
 2. Copy `.env.example` to `.env` and fill in `ODOO_HOME`, `ODOO_PYTHON` and the database user.
-   Add `ANTHROPIC_API_KEY` to turn the AI agent on. Without it the tool runs in offline
-   mode: the same checks and tables, without the explanation and the fix.
+   Add `LLM_API_KEY` and `LLM_MODEL` to turn the AI agent on (`python cli.py models` lists
+   the model names your key can use). Without them the tool runs in offline mode: the same checks and tables, without the explanation and the fix.
 3. Install and start:
 
 ```bash
@@ -104,7 +104,7 @@ The same engine also runs from the terminal: `python cli.py` lists the commands.
 ```
 addons/roleguard_demo/   demo Odoo module: a small bank lead register, 5 roles, made-up data
 roleguard/probe.py       log in as each role, snapshot, compare
-roleguard/agent.py       the Claude agent and its tools
+roleguard/agent.py       the AI agent and its tools
 roleguard/workspace.py   code diff, demo scenarios, module reload
 roleguard/offline.py     the same checks without the AI model
 app.py                   Streamlit demo screen
@@ -118,8 +118,8 @@ login per role).
 
 ## Disclosures
 
-- **Third-party components:** Odoo 19 Community (LGPL-3), PostgreSQL, Anthropic Python SDK,
-  Streamlit, pandas.
+- **Third-party components:** Odoo 19 Community (LGPL-3), PostgreSQL, OpenAI Python SDK
+  (used as the client for whichever model provider is configured), Streamlit, pandas.
 - **AI assistance:** the code was written with an AI coding assistant (Claude Code).
 - **Data:** all users, customers, leads and amounts in the demo module are made up. No
   client code or data is used.

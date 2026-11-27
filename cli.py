@@ -5,6 +5,7 @@
     python cli.py apply 01_branch_cover # put a prepared change into the code
     python cli.py review "ticket text"  # run the review (AI agent, or offline without a key)
     python cli.py reset                 # back to the healthy state
+    python cli.py models                # list the AI models your key can use
 """
 import sys
 
@@ -31,6 +32,12 @@ def main(argv):
     elif command == "reset":
         workspace.reset_code()
         print(workspace.upgrade_module())
+    elif command == "models":
+        from openai import OpenAI
+        from roleguard.config import load_env
+        env = load_env()
+        for model in OpenAI(api_key=env["LLM_API_KEY"], base_url=env["LLM_BASE_URL"]).models.list():
+            print(model.id)
     elif command == "review":
         ticket = argv[2] if len(argv) > 2 else ""
         if not ai_available():
