@@ -44,7 +44,8 @@ asked for.
 
 When there are side effects, or the intent is not met, work out a corrected version of the \
 changed file and submit it with propose_fix. Give the complete new file content. The fix is \
-only written to disk after a human approves it, so end your turn after proposing. When you are \
+only written to disk after a human approves it, so after proposing, write the full final \
+report about the change as it stands and end your turn. When you are \
 later told that an approved fix is on disk, load it, probe again under the label "after_fix", \
 compare it with the baseline and report whether the result is now exactly the intended effect.
 
@@ -245,7 +246,8 @@ class RoleGuardAgent:
         if name == "propose_fix":
             workspace.read_file(args["path"])  # raises if the path is outside addons/ or missing
             self.proposed_fix = dict(args)
-            return "Fix recorded. It is waiting for human approval; end your turn now."
+            return ("Fix recorded; it is waiting for human approval. Now write the complete final report "
+                    "(all five parts) about the change as it stands, then end your turn.")
         return f"Unknown tool {name}"
 
 
