@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 snapshots/*.json
 odoo.log
+streamlit.log
