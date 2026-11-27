@@ -1,0 +1,242 @@
+"""The RoleGuard agent: Claude plans the check, calls the tools below, explains
+the impact and proposes a fix. It never applies a fix itself; a human approves.
+
+The loop is a plain Messages-API tool loop so every step can be shown on screen.
+"""
+import json
+
+import anthropic
+
+from . import probe, workspace
+from .config import load_env, load_targets
+
+BASELINE = "baseline"
+
+SYSTEM_PROMPT = """You are RoleGuard, an access-impact reviewer for an Odoo ERP/CRM system.
+
+A developer has changed the access rules (access rights or record rules) of a module. Your job \
+is to find out, before the change goes live, which roles gain or lose access because of it, and \
+to say so in plain language that a project manager can follow.
+
+How the setup works:
+- A snapshot named "baseline" was taken while the system was healthy. It records what every \
+role could really do.
+- The developer's change is in the working tree. It only takes effect in the test database \
+after you load it with load_change_into_test_system.
+- run_access_probe logs in as every role and records what each one can open, edit, delete and \
+create, and which sensitive fields it can see. compare_snapshots then gives you the exact \
+differences between two snapshots.
+
+Ground every statement about who can do what in probe and comparison results. Reading the \
+rules lets you explain WHY something changed, but only a probe shows WHAT changed, because \
+Odoo combines rules in ways that are easy to misjudge (a rule with no group applies to everyone \
+and is AND-ed with the others; rules that share a group are OR-ed).
+
+Judge each difference against what the change was meant to do. A difference the ticket asked \
+for is the intended effect; anything else is a side effect. Also say so when the change fails \
+to deliver what the ticket asked for.
+
+When there are side effects, or the intent is not met, work out a corrected version of the \
+changed file and submit it with propose_fix. Give the complete new file content. The fix is \
+only written to disk after a human approves it, so end your turn after proposing. When you are \
+later told that an approved fix is on disk, load it, probe again under the label "after_fix", \
+compare it with the baseline and report whether the result is now exactly the intended effect.
+
+When the change has only its intended effect, say it is safe and do not propose anything.
+
+Write the final report in Markdown, in this order:
+1. Verdict: one line starting with SAFE, RISK or BROKEN.
+2. What the change was meant to do, and whether it does.
+3. Who is affected: one line per affected role, saying what they could do before and what \
+they can do now, with the numbers from the comparison.
+4. Why it happened: the rule mechanics, in two or three sentences.
+5. The fix you proposed, in one or two sentences.
+Use the role names and record counts exactly as the tools return them. Keep it short."""
+
+TOOLS = [
+    {
+        "name": "get_code_change",
+        "description": "Return the developer's uncommitted change to the module as a unified diff. "
+                       "Call this first to see what was changed. Empty when the change was made "
+                       "from the Odoo screens instead of in code.",
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "read_file",
+        "description": "Read one file of the module, for example a security XML or the access CSV. "
+                       "Use it to see the full current content before writing a fix.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"path": {"type": "string", "description": "Path relative to the project root, starting with addons/"}},
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_roles_and_models",
+        "description": "List the roles that can be probed and the models (with their sensitive fields) that are checked.",
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "load_change_into_test_system",
+        "description": "Reload the module in the TEST database so the security files on disk take effect. "
+                       "Needed after the developer's change and again after an approved fix.",
+        "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "run_access_probe",
+        "description": "Log in to the test system as every role and record what each one can really open, edit, "
+                       "delete and create, and which sensitive fields it sees. Saves the result as a snapshot "
+                       "under the given label and returns the role-by-action table. Read-only: it changes no data.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"label": {"type": "string", "description": "Snapshot name, e.g. after_change or after_fix"}},
+            "required": ["label"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "compare_snapshots",
+        "description": "Compare two snapshots. Returns every role whose real access differs (gained or lost, with "
+                       "counts and example records) and the access rules that were added, removed or modified.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "before": {"type": "string", "description": "Usually baseline"},
+                "after": {"type": "string"},
+            },
+            "required": ["before", "after"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "propose_fix",
+        "description": "Submit a corrected version of one module file for human approval. Nothing is written "
+                       "until a human approves. Give the complete new content of the file.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "File to replace, relative to the project root"},
+                "new_content": {"type": "string", "description": "Complete new content of the file"},
+                "explanation": {"type": "string", "description": "One or two plain sentences on what the fix changes and why"},
+            },
+            "required": ["path", "new_content", "explanation"],
+            "additionalProperties": False,
+        },
+    },
+]
+
+STEP_LABEL = {
+    "get_code_change": "Reading the developer's change",
+    "read_file": "Reading a module file",
+    "list_roles_and_models": "Listing the roles and models to check",
+    "load_change_into_test_system": "Loading the change into the test system",
+    "run_access_probe": "Logging in as every role and testing access",
+    "compare_snapshots": "Comparing before and after",
+    "propose_fix": "Proposing a fix for approval",
+}
+
+
+class RoleGuardAgent:
+    """One review conversation. Keep the object alive to continue after a fix is approved."""
+
+    def __init__(self, on_step=None):
+        env = load_env()
+        self.model = env.get("ROLEGUARD_MODEL") or "claude-opus-5-5"
+        self.client = anthropic.Anthropic(api_key=env.get("ANTHROPIC_API_KEY") or None)
+        self.on_step = on_step or (lambda kind, text: None)
+        self.messages = []
+        self.proposed_fix = None      # {"path", "new_content", "explanation"} awaiting approval
+        self.last_comparison = None   # result of the latest compare_snapshots call
+
+    # ── public entry points ──
+
+    def review_change(self, ticket: str) -> str:
+        self.messages.append({"role": "user", "content": (
+            "Review the access change that is now in the working tree.\n\n"
+            f"What the change was meant to do (the ticket): {ticket or 'not given; infer it from the change'}"
+        )})
+        return self._run()
+
+    def verify_fix(self) -> str:
+        self.proposed_fix = None
+        self.messages.append({"role": "user", "content": (
+            "A human approved your fix and it has been written to disk. Verify it now."
+        )})
+        return self._run()
+
+    def fix_rejected(self, reason: str) -> str:
+        self.proposed_fix = None
+        self.messages.append({"role": "user", "content": (
+            f"The human rejected your fix. Their reason: {reason or 'none given'}. Propose a better one."
+        )})
+        return self._run()
+
+    # ── the agent loop ──
+
+    def _run(self) -> str:
+        while True:
+            response = self.client.beta.messages.create(
+                model=self.model,
+                max_tokens=16000,
+                system=SYSTEM_PROMPT,
+                tools=TOOLS,
+                messages=self.messages,
+                output_config={"effort": "medium"},
+                # If a safety classifier declines the request, retry on a fallback model.
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",
+            )
+            self.messages.append({"role": "assistant", "content": response.content})
+            text = "\n".join(b.text for b in response.content if b.type == "text").strip()
+
+            if response.stop_reason == "refusal":
+                return "The AI model declined this request, so no review was produced."
+            if response.stop_reason == "max_tokens":
+                return text + "\n\n(The answer was cut off at the length limit.)"
+            if response.stop_reason != "tool_use":
+                return text
+
+            if text:
+                self.on_step("note", text)
+            results = []
+            for block in response.content:
+                if block.type != "tool_use":
+                    continue
+                self.on_step("tool", STEP_LABEL.get(block.name, block.name))
+                try:
+                    output, is_error = self._execute(block.name, block.input), False
+                except Exception as error:  # report the failure to the model instead of crashing
+                    output, is_error = f"Tool failed: {error}", True
+                results.append({"type": "tool_result", "tool_use_id": block.id,
+                                "content": output, "is_error": is_error})
+            self.messages.append({"role": "user", "content": results})
+
+    def _execute(self, name: str, args: dict) -> str:
+        if name == "get_code_change":
+            return workspace.code_diff() or "No code change in the working tree."
+        if name == "read_file":
+            return workspace.read_file(args["path"])
+        if name == "list_roles_and_models":
+            targets = load_targets()
+            return json.dumps({"roles": [r["role"] for r in targets["roles"]], "models": targets["models"]})
+        if name == "load_change_into_test_system":
+            return workspace.upgrade_module()
+        if name == "run_access_probe":
+            if args["label"] == BASELINE:
+                return "The baseline snapshot is protected. Use another label."
+            snapshot = probe.take_snapshot(args["label"], lambda text: self.on_step("probe", text))
+            return json.dumps(probe.matrix(snapshot))
+        if name == "compare_snapshots":
+            self.last_comparison = probe.compare(
+                probe.load_snapshot(args["before"]), probe.load_snapshot(args["after"]))
+            return json.dumps(self.last_comparison)
+        if name == "propose_fix":
+            workspace.read_file(args["path"])  # raises if the path is outside addons/ or missing
+            self.proposed_fix = dict(args)
+            return "Fix recorded. It is waiting for human approval; end your turn now."
+        return f"Unknown tool {name}"
+
+
+def ai_available() -> bool:
+    return bool(load_env().get("ANTHROPIC_API_KEY"))
