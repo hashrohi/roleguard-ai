@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made-up demo data. No real people, customers or accounts. -->
+<odoo noupdate="1">
+    <record id="branch_bole" model="rg.branch"><field name="name">Bole Branch</field><field name="city">Addis Ababa</field></record>
+    <record id="branch_piassa" model="rg.branch"><field name="name">Piassa Branch</field><field name="city">Addis Ababa</field></record>
+
+    <record id="user_officer_a" model="res.users">
+        <field name="name">Abel Tesfaye (Officer, Bole)</field>
+        <field name="login">officer.a</field>
+        <field name="password">roleguard</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_sales_officer')])]"/>
+        <field name="rg_branch_id" ref="branch_bole"/>
+    </record>
+    <record id="user_officer_a2" model="res.users">
+        <field name="name">Sara Mekonnen (Officer, Bole)</field>
+        <field name="login">officer.a2</field>
+        <field name="password">roleguard</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_sales_officer')])]"/>
+        <field name="rg_branch_id" ref="branch_bole"/>
+    </record>
+    <record id="user_officer_b" model="res.users">
+        <field name="name">Dawit Haile (Officer, Piassa)</field>
+        <field name="login">officer.b</field>
+        <field name="password">roleguard</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_sales_officer')])]"/>
+        <field name="rg_branch_id" ref="branch_piassa"/>
+    </record>
+    <record id="user_manager_a" model="res.users">
+        <field name="name">Hana Girma (Manager, Bole)</field>
+        <field name="login">manager.a</field>
+        <field name="password">roleguard</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_branch_manager')])]"/>
+        <field name="rg_branch_id" ref="branch_bole"/>
+    </record>
+    <record id="user_manager_b" model="res.users">
+        <field name="name">Yonas Bekele (Manager, Piassa)</field>
+        <field name="login">manager.b</field>
+        <field name="password">roleguard</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_branch_manager')])]"/>
+        <field name="rg_branch_id" ref="branch_piassa"/>
+    </record>
+    <record id="user_marketing" model="res.users">
+        <field name="name">Lily Tadesse (Marketing)</field>
+        <field name="login">marketing</field>
+        <field name="password">roleguard</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_marketing')])]"/>
+    </record>
+    <record id="user_compliance" model="res.users">
+        <field name="name">Samuel Kebede (Compliance)</field>
+        <field name="login">compliance</field>
+        <field name="password">roleguard</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_compliance')])]"/>
+    </record>
+    <record id="user_head" model="res.users">
+        <field name="name">Martha Alemu (Head of Sales)</field>
+        <field name="login">head</field>
+        <field name="password">roleguard</field>
+        <field name="group_ids" eval="[(6, 0, [ref('group_head_of_sales')])]"/>
+    </record>
+
+    <record id="lead_01" model="rg.lead">
+        <field name="name">Home loan enquiry</field>
+        <field name="customer_name">Kebede Trading PLC</field>
+        <field name="product">mortgage</field>
+        <field name="stage">qualified</field>
+        <field name="expected_amount">2500000</field>
+        <field name="campaign">Housing Expo</field>
+        <field name="account_balance">480000</field>
+        <field name="national_id">ET-1000001</field>
+        <field name="branch_id" ref="branch_bole"/>
+        <field name="officer_id" ref="user_officer_a"/>
+    </record>
+    <record id="lead_02" model="rg.lead">
+        <field name="name">Salary account</field>
+        <field name="customer_name">Meron Assefa</field>
+        <field name="product">savings</field>
+        <field name="stage">new</field>
+        <field name="expected_amount">30000</field>
+        <field name="campaign">Walk-in</field>
+        <field name="account_balance">12000</field>
+        <field name="national_id">ET-1000002</field>
+        <field name="branch_id" ref="branch_bole"/>
+        <field name="officer_id" ref="user_officer_a"/>
+    </record>
+    <record id="lead_03" model="rg.lead">
+        <field name="name">Credit card upgrade</field>
+        <field name="customer_name">Biniam Worku</field>
+        <field name="product">card</field>
+        <field name="stage">won</field>
+        <field name="expected_amount">80000</field>
+        <field name="campaign">SMS Blast</field>
+        <field name="account_balance">95000</field>
+        <field name="national_id">ET-1000003</field>
+        <field name="branch_id" ref="branch_bole"/>
+        <field name="officer_id" ref="user_officer_a"/>
+    </record>
+    <record id="lead_04" model="rg.lead">
+        <field name="name">Car loan</field>
+        <field name="customer_name">Tigist Lemma</field>
+        <field name="product">loan</field>
+        <field name="stage">new</field>
+        <field name="expected_amount">900000</field>
+        <field name="campaign">Radio Ad</field>
+        <field name="account_balance">150000</field>
+        <field name="national_id">ET-1000004</field>
+        <field name="branch_id" ref="branch_bole"/>
+        <field name="officer_id" ref="user_officer_a"/>
+    </record>
+    <record id="lead_05" model="rg.lead">
+        <field name="name">Business savings</field>
+        <field name="customer_name">Addis Coffee Export</field>
+        <field name="product">savings</field>
+        <field name="stage">qualified</field>
+        <field name="expected_amount">1200000</field>
+        <field name="campaign">Trade Fair</field>
+        <field name="account_balance">2300000</field>
+        <field name="national_id">ET-1000005</field>
+        <field name="branch_id" ref="branch_bole"/>
+        <field name="officer_id" ref="user_officer_a2"/>
+    </record>
+    <record id="lead_06" model="rg.lead">
+        <field name="name">Personal loan</field>
+        <field name="customer_name">Henok Desta</field>
+        <field name="product">loan</field>
+        <field name="stage">lost</field>
+        <field name="expected_amount">200000</field>
+        <field name="campaign">Walk-in</field>
+        <field name="account_balance">8000</field>
+        <field name="national_id">ET-1000006</field>
+        <field name="branch_id" ref="branch_bole"/>
+        <field name="officer_id" ref="user_officer_a2"/>
+    </record>
+    <record id="lead_07" model="rg.lead">
+        <field name="name">Mortgage refinance</field>
+        <field name="customer_name">Selam Abebe</field>
+        <field name="product">mortgage</field>
+        <field name="stage">new</field>
+        <field name="expected_amount">1800000</field>
+        <field name="campaign">Housing Expo</field>
+        <field name="account_balance">310000</field>
+        <field name="national_id">ET-1000007</field>
+        <field name="branch_id" ref="branch_bole"/>
+        <field name="officer_id" ref="user_officer_a2"/>
+    </record>
+    <record id="lead_08" model="rg.lead">
+        <field name="name">Student account</field>
+        <field name="customer_name">Nahom Getachew</field>
+        <field name="product">savings</field>
+        <field name="stage">new</field>
+        <field name="expected_amount">5000</field>
+        <field name="campaign">Campus Drive</field>
+        <field name="account_balance">1500</field>
+        <field name="national_id">ET-1000008</field>
+        <field name="branch_id" ref="branch_piassa"/>
+        <field name="officer_id" ref="user_officer_b"/>
+    </record>
+    <record id="lead_09" model="rg.lead">
+        <field name="name">Shop expansion loan</field>
+        <field name="customer_name">Piassa Electronics</field>
+        <field name="product">loan</field>
+        <field name="stage">qualified</field>
+        <field name="expected_amount">650000</field>
+        <field name="campaign">Trade Fair</field>
+        <field name="account_balance">220000</field>
+        <field name="national_id">ET-1000009</field>
+        <field name="branch_id" ref="branch_piassa"/>
+        <field name="officer_id" ref="user_officer_b"/>
+    </record>
+    <record id="lead_10" model="rg.lead">
+        <field name="name">Gold card</field>
+        <field name="customer_name">Rahel Mulugeta</field>
+        <field name="product">card</field>
+        <field name="stage">new</field>
+        <field name="expected_amount">120000</field>
+        <field name="campaign">SMS Blast</field>
+        <field name="account_balance">400000</field>
+        <field name="national_id">ET-1000010</field>
+        <field name="branch_id" ref="branch_piassa"/>
+        <field name="officer_id" ref="user_officer_b"/>
+    </record>
+    <record id="lead_11" model="rg.lead">
+        <field name="name">Diaspora mortgage</field>
+        <field name="customer_name">Elias Tefera</field>
+        <field name="product">mortgage</field>
+        <field name="stage">won</field>
+        <field name="expected_amount">3200000</field>
+        <field name="campaign">Diaspora Week</field>
+        <field name="account_balance">900000</field>
+        <field name="national_id">ET-1000011</field>
+        <field name="branch_id" ref="branch_piassa"/>
+        <field name="officer_id" ref="user_officer_b"/>
+    </record>
+    <record id="lead_12" model="rg.lead">
+        <field name="name">Fixed deposit</field>
+        <field name="customer_name">Mulu Textile</field>
+        <field name="product">savings</field>
+        <field name="stage">new</field>
+        <field name="expected_amount">750000</field>
+        <field name="campaign">Walk-in</field>
+        <field name="account_balance">1750000</field>
+        <field name="national_id">ET-1000012</field>
+        <field name="branch_id" ref="branch_piassa"/>
+        <field name="officer_id" ref="user_officer_b"/>
+    </record>
+</odoo>

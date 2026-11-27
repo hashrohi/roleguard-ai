@@ -1,0 +1,7 @@
+.env
+.venv/
+.odoo-data/
+__pycache__/
+*.pyc
+snapshots/*.json
+odoo.log

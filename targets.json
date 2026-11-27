@@ -1,0 +1,45 @@
+{
+  "module": "roleguard_demo",
+  "models": {
+    "rg.lead": {
+      "label": "Bank Lead",
+      "name_field": "name",
+      "sensitive_fields": [
+        "account_balance",
+        "national_id"
+      ]
+    }
+  },
+  "roles": [
+    {
+      "role": "Sales Officer (Bole)",
+      "login": "officer.a",
+      "password": "roleguard"
+    },
+    {
+      "role": "Sales Officer (Piassa)",
+      "login": "officer.b",
+      "password": "roleguard"
+    },
+    {
+      "role": "Branch Manager (Bole)",
+      "login": "manager.a",
+      "password": "roleguard"
+    },
+    {
+      "role": "Marketing",
+      "login": "marketing",
+      "password": "roleguard"
+    },
+    {
+      "role": "Compliance",
+      "login": "compliance",
+      "password": "roleguard"
+    },
+    {
+      "role": "Head of Sales",
+      "login": "head",
+      "password": "roleguard"
+    }
+  ]
+}

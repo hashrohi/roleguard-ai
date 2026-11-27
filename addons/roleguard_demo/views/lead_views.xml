@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_rg_lead_list" model="ir.ui.view">
+        <field name="name">rg.lead.list</field>
+        <field name="model">rg.lead</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="customer_name"/>
+                <field name="product"/>
+                <field name="branch_id"/>
+                <field name="officer_id"/>
+                <field name="expected_amount"/>
+                <field name="stage"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_rg_lead_form" model="ir.ui.view">
+        <field name="name">rg.lead.form</field>
+        <field name="model">rg.lead</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="stage" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="customer_name"/>
+                            <field name="product"/>
+                            <field name="campaign"/>
+                        </group>
+                        <group>
+                            <field name="branch_id"/>
+                            <field name="officer_id"/>
+                            <field name="expected_amount"/>
+                            <field name="account_balance"/>
+                            <field name="national_id"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="Notes"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_rg_lead" model="ir.actions.act_window">
+        <field name="name">Bank Leads</field>
+        <field name="res_model">rg.lead</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_rg_root" name="Bank Leads" sequence="5"/>
+    <menuitem id="menu_rg_leads" name="Leads" parent="menu_rg_root" action="action_rg_lead" sequence="1"/>
+</odoo>
