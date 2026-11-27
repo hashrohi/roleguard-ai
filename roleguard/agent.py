@@ -8,7 +8,7 @@ every step can be shown on screen.
 """
 import json
 
-from openai import OpenAI
+from openai import APIError, OpenAI, RateLimitError
 
 from . import probe, workspace
 from .config import load_env, load_targets
@@ -37,8 +37,10 @@ Odoo combines rules in ways that are easy to misjudge (a rule with no group appl
 and is AND-ed with the others; rules that share a group are OR-ed).
 
 Judge each difference against what the change was meant to do. A difference the ticket asked \
-for is the intended effect; anything else is a side effect. Also say so when the change fails \
-to deliver what the ticket asked for.
+for is the intended effect; anything else is a side effect. Read the ticket literally: if it \
+asks that a role can see records and the role can now also edit or delete them, the extra edit \
+or delete access is a side effect. Also say so when the change fails to deliver what the ticket \
+asked for.
 
 When there are side effects, or the intent is not met, work out a corrected version of the \
 changed file and submit it with propose_fix. Give the complete new file content. The fix is \
@@ -146,9 +148,13 @@ class RoleGuardAgent:
 
     def __init__(self, on_step=None):
         env = load_env()
-        self.model = env["LLM_MODEL"]
-        # max_retries: free tiers answer 429 when the per-minute limit is hit; the SDK waits and retries.
-        self.client = OpenAI(api_key=env["LLM_API_KEY"], base_url=env["LLM_BASE_URL"], max_retries=6)
+        # Several models may be listed, separated by commas. When one hits its free-tier
+        # limit the agent moves on to the next for the rest of the run.
+        self.models = [m.strip() for m in env["LLM_MODEL"].split(",") if m.strip()]
+        # Free tiers answer 429 when the per-minute limit is hit; the SDK waits and retries.
+        # The timeout stops a hung request from freezing the demo.
+        self.client = OpenAI(api_key=env["LLM_API_KEY"], base_url=env["LLM_BASE_URL"],
+                             max_retries=3, timeout=90)
         self.tools = [{"type": "function", "function": {
             "name": t["name"], "description": t["description"], "parameters": t["input_schema"]}} for t in TOOLS]
         self.on_step = on_step or (lambda kind, text: None)
@@ -183,8 +189,17 @@ class RoleGuardAgent:
 
     def _run(self) -> str:
         for _ in range(MAX_TURNS):
-            response = self.client.chat.completions.create(
-                model=self.model, messages=self.messages, tools=self.tools)
+            try:
+                response = self.client.chat.completions.create(
+                    model=self.models[0], messages=self.messages, tools=self.tools)
+            except RateLimitError:
+                limited = self.models.pop(0)
+                if not self.models:
+                    return f"Stopped: the usage limit of the AI model ({limited}) is reached and no other model is configured."
+                self.on_step("note", f"{limited} reached its usage limit; continuing with {self.models[0]}.")
+                continue
+            except APIError as error:
+                return f"Stopped: the AI model returned an error ({type(error).__name__})."
             choice = response.choices[0]
             message = choice.message
             # Keep the assistant message exactly as returned (some providers attach extra fields).

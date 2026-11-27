@@ -63,8 +63,13 @@ def list_scenarios() -> list[dict]:
 
 
 def apply_scenario(scenario_id: str) -> None:
-    """Copy a prepared 'developer change' over the module files (starting from clean code)."""
+    """Copy a prepared 'developer change' over the module files, starting from a clean state.
+
+    The test database is put back to the original rules first. Otherwise a rule left over
+    from an earlier run (for example an approved fix) would mix with the new change.
+    """
     reset_code()
+    upgrade_module()
     source = SCENARIO_DIR / scenario_id / "files"
     for file in source.rglob("*"):
         if file.is_file():
