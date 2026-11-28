@@ -24,7 +24,7 @@ def report(comparison: dict) -> str:
     if not findings:
         return "**No change in access.** Every role can do exactly what it could do before."
     lines = [f"**{len(comparison['roles_affected'])} of {comparison['roles_checked']} roles are affected.** "
-             "(Offline mode: facts only, no AI explanation or fix.)", ""]
+             "(Facts only, without the AI explanation and fix.)", ""]
     for f in findings:
         detail = f" ({f['before']} → {f['after']})" if "before" in f else ""
         examples = f", e.g. {', '.join(f['examples'])}" if f.get("examples") else ""

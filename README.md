@@ -107,6 +107,8 @@ roleguard/probe.py       log in as each role, snapshot, compare
 roleguard/agent.py       the AI agent and its tools
 roleguard/workspace.py   code diff, demo scenarios, module reload
 roleguard/offline.py     the same checks without the AI model
+roleguard/llm.py         AI platform, model and key settings
+roleguard/remote.py      URL mode: check any Odoo by its address
 app.py                   Streamlit demo screen
 cli.py                   terminal version
 scenarios/               prepared "developer changes"
@@ -131,3 +133,28 @@ login per role).
   needs one login per variant (the demo has two officers in different branches for this).
 - A change made in Python (for example the groups on a field) needs an Odoo restart before
   the probe sees it; changes to security XML/CSV do not.
+
+## Two ways to use it
+
+| Mode | What you give it | What you get |
+|---|---|---|
+| **Code change (local demo)** | A change to a module's security files, on a machine that runs the test Odoo | Full agent: reads the diff, loads it, probes, explains, proposes a fix, re-checks after approval |
+| **Any Odoo by URL** | Only the application's address, an admin login and one test login per role | Baseline, then after someone changes access in the application: who gained or lost what, the rules that changed, and an AI explanation |
+
+URL mode needs no code and no server access. It is read-only and is meant for a test or
+staging system with test accounts. Each model is checked on its first 300 records.
+
+## Choosing the AI model on the screen
+
+The sidebar asks for the platform (Google Gemini, OpenAI, Anthropic, xAI, Groq), the API
+key and the model. "Load the models for this key" lists the model names that key can use.
+The key is held in the browser session only; it is never written to disk. If `.env` holds
+a key, "Key from the .env file" is offered as well. Only Gemini has been run end to end;
+the other platforms use the same OpenAI-compatible client but are untested.
+
+## Hosting the screen
+
+The `Dockerfile` runs the screen on any container host. A hosted copy has no `.env`, so it
+shows URL mode only and every visitor enters their own AI key. It can only check an Odoo
+that is reachable from the internet; to check an Odoo on your own machine, run RoleGuard
+locally or expose that Odoo through a tunnel.

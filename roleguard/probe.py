@@ -9,41 +9,61 @@ import json
 from datetime import datetime
 
 from .config import SNAPSHOT_DIR, load_env, load_targets
-from .odoo_client import LoginFailed, Session, admin_session
+from .odoo_client import LoginFailed, Session, target_admin
 
 OPS = ("read", "write", "unlink")
 
 
 # ───────────────────────── taking a snapshot ─────────────────────────
 
-def take_snapshot(label: str, on_progress=None) -> dict:
-    """Probe every role on every model and save the result as snapshots/<label>.json."""
+def default_target() -> dict:
+    """The local demo system: connection from .env, roles and models from targets.json."""
     env, targets = load_env(), load_targets()
-    admin = admin_session(env)
+    return {"url": env["ODOO_URL"], "db": env["ODOO_DB"],
+            "admin_login": env["ODOO_ADMIN_LOGIN"], "admin_password": env["ODOO_ADMIN_PASSWORD"],
+            "models": targets["models"], "roles": targets["roles"]}
+
+
+def probe_system(target: dict, label: str, on_progress=None) -> dict:
+    """Probe every role on every model of one Odoo system and return the snapshot.
+
+    `target` holds the URL, database, an admin login, the models to check and one test
+    login per role. Nothing but that URL is needed: no code and no server access.
+    With "record_limit" set, only the first N records of each model are checked.
+    """
+    admin = target_admin(target)
+    models, limit = target["models"], target.get("record_limit")
     snapshot = {
         "label": label,
         "taken_at": datetime.now().isoformat(timespec="seconds"),
         "records": {},
-        "config": _security_config(admin, list(targets["models"])),
+        "config": _security_config(admin, list(models)),
         "roles": {},
     }
-    for model, cfg in targets["models"].items():
-        rows = admin.call(model, "search_read", [], fields=[cfg["name_field"]])
-        snapshot["records"][model] = {str(r["id"]): r[cfg["name_field"]] for r in rows}
+    for model, cfg in models.items():
+        name_field = cfg.get("name_field", "display_name")
+        rows = admin.call(model, "search_read", [], fields=[name_field], order="id", limit=limit)
+        snapshot["records"][model] = {str(r["id"]): r[name_field] for r in rows}
 
-    for role in targets["roles"]:
+    for role in target["roles"]:
         if on_progress:
             on_progress(f"Logging in as {role['role']} and trying each action")
-        snapshot["roles"][role["role"]] = _probe_role(env, admin, role, targets["models"])
+        snapshot["roles"][role["role"]] = _probe_role(target, role, snapshot["records"])
 
     # The admin account obeys record rules too, so a bad rule can hide records from it.
     # Add every record any role could see, so the totals stay honest.
-    for model in targets["models"]:
-        known = snapshot["records"][model]
-        for data in snapshot["roles"].values():
-            for rec_id in data.get("models", {}).get(model, {}).get("read", []):
-                known.setdefault(str(rec_id), f"record {rec_id}")
+    if not limit:
+        for model in models:
+            known = snapshot["records"][model]
+            for data in snapshot["roles"].values():
+                for rec_id in data.get("models", {}).get(model, {}).get("read", []):
+                    known.setdefault(str(rec_id), f"record {rec_id}")
+    return snapshot
 
+
+def take_snapshot(label: str, on_progress=None) -> dict:
+    """Probe the local demo system and save the result as snapshots/<label>.json."""
+    snapshot = probe_system(default_target(), label, on_progress)
     SNAPSHOT_DIR.mkdir(exist_ok=True)
     (SNAPSHOT_DIR / f"{label}.json").write_text(json.dumps(snapshot, indent=1), encoding="utf-8")
     return snapshot
@@ -57,23 +77,22 @@ def snapshot_exists(label: str) -> bool:
     return (SNAPSHOT_DIR / f"{label}.json").exists()
 
 
-def _probe_role(env, admin, role, models) -> dict:
+def _probe_role(target, role, records) -> dict:
     result = {"login": role["login"], "login_ok": True, "models": {}}
     try:
-        user = Session(env["ODOO_URL"], env["ODOO_DB"], role["login"], role["password"])
+        user = Session(target["url"], target["db"], role["login"], role["password"])
     except LoginFailed:
         result["login_ok"] = False
         return result
 
-    for model, cfg in models.items():
+    for model, cfg in target["models"].items():
         # 1. Model-level permission (the access-rights table).
-        acl = {}
-        for op in OPS + ("create",):
-            ok, allowed = user.try_call(model, "has_access", [], operation=op)
-            acl[op] = bool(ok and allowed)
+        acl = {op: user.can(model, [], op) for op in OPS + ("create",)}
 
         # 2. Record-level permission (the record rules): which records, exactly?
-        ok, visible = user.try_call(model, "search", []) if acl["read"] else (True, [])
+        # With a record limit, only the sampled records are asked about.
+        domain = [("id", "in", [int(i) for i in records[model]])] if target.get("record_limit") else []
+        ok, visible = user.try_call(model, "search", domain) if acl["read"] else (True, [])
         visible = visible if ok else []
         per_op = {"read": sorted(visible)}
         for op in ("write", "unlink"):
@@ -96,8 +115,7 @@ def _allowed_ids(user, model, ids, op) -> list:
     set, so ask about the set and split it in two only when the answer is no."""
     if not ids:
         return []
-    ok, allowed = user.try_call(model, "has_access", ids, operation=op)
-    if ok and allowed:
+    if user.can(model, ids, op):
         return list(ids)
     if len(ids) == 1:
         return []
@@ -107,6 +125,13 @@ def _allowed_ids(user, model, ids, op) -> list:
 
 def _security_config(admin, models) -> dict:
     """The live access rules as they are in the database right now."""
+    try:
+        return _read_security_config(admin, models)
+    except Exception:  # the login given may not read the rules: carry on without them
+        return {"record_rules": {}, "access_rights": {}}
+
+
+def _read_security_config(admin, models) -> dict:
     rules = admin.call(
         "ir.rule", "search_read", [("model_id.model", "in", models)],
         fields=["name", "model_id", "domain_force", "groups", "active",

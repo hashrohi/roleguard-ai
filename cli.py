@@ -10,7 +10,8 @@
 import sys
 
 from roleguard import offline, probe, workspace
-from roleguard.agent import RoleGuardAgent, ai_available
+from roleguard import llm
+from roleguard.agent import RoleGuardAgent
 
 
 def show(kind, text):
@@ -33,17 +34,14 @@ def main(argv):
         workspace.reset_code()
         print(workspace.upgrade_module())
     elif command == "models":
-        from openai import OpenAI
-        from roleguard.config import load_env
-        env = load_env()
-        for model in OpenAI(api_key=env["LLM_API_KEY"], base_url=env["LLM_BASE_URL"]).models.list():
-            print(model.id)
+        print("\n".join(llm.list_models(llm.from_env())))
     elif command == "review":
         ticket = argv[2] if len(argv) > 2 else ""
-        if not ai_available():
+        setting = llm.from_env()
+        if not setting:
             print(offline.review_change(show)[0])
             return
-        agent = RoleGuardAgent(on_step=show)
+        agent = RoleGuardAgent(setting, on_step=show)
         print("\n" + agent.review_change(ticket))
         while agent.proposed_fix:
             fix = agent.proposed_fix

@@ -2,16 +2,17 @@
 the impact and proposes a fix. It never applies a fix itself; a human approves.
 
 It talks to any provider that offers an OpenAI-compatible chat API with tool calling
-(Google Gemini, Groq, OpenRouter, OpenAI, a local Ollama). The provider is chosen in
-.env with LLM_BASE_URL, LLM_API_KEY and LLM_MODEL. The loop is a plain tool loop so
-every step can be shown on screen.
+(Google Gemini, OpenAI, Anthropic, xAI, Groq). The platform, model and key are chosen
+on the screen or in .env; see roleguard/llm.py. The loop is a plain tool loop so every
+step can be shown on screen.
 """
 import json
 
-from openai import APIError, OpenAI, RateLimitError
+from openai import APIError, RateLimitError
 
+from . import llm as llm_settings
 from . import probe, workspace
-from .config import load_env, load_targets
+from .config import load_targets
 
 BASELINE = "baseline"
 MAX_TURNS = 20  # safety stop for the agent loop
@@ -147,15 +148,11 @@ STEP_LABEL = {
 class RoleGuardAgent:
     """One review conversation. Keep the object alive to continue after a fix is approved."""
 
-    def __init__(self, on_step=None):
-        env = load_env()
-        # Several models may be listed, separated by commas. When one hits its free-tier
-        # limit the agent moves on to the next for the rest of the run.
-        self.models = [m.strip() for m in env["LLM_MODEL"].split(",") if m.strip()]
-        # Free tiers answer 429 when the per-minute limit is hit; the SDK waits and retries.
-        # The timeout stops a hung request from freezing the demo.
-        self.client = OpenAI(api_key=env["LLM_API_KEY"], base_url=env["LLM_BASE_URL"],
-                             max_retries=3, timeout=90)
+    def __init__(self, llm: dict, on_step=None):
+        # Several models may be given. When one hits its usage limit the agent moves on
+        # to the next for the rest of the run.
+        self.models = list(llm["models"])
+        self.client = llm_settings.client(llm)
         self.tools = [{"type": "function", "function": {
             "name": t["name"], "description": t["description"], "parameters": t["input_schema"]}} for t in TOOLS]
         self.on_step = on_step or (lambda kind, text: None)
@@ -249,8 +246,3 @@ class RoleGuardAgent:
             return ("Fix recorded; it is waiting for human approval. Now write the complete final report "
                     "(all five parts) about the change as it stands, then end your turn.")
         return f"Unknown tool {name}"
-
-
-def ai_available() -> bool:
-    env = load_env()
-    return all(env.get(key) for key in ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL"))
