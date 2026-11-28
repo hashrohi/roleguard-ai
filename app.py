@@ -109,9 +109,9 @@ def ai_sidebar():
     """Choose the AI platform, model and key. The key stays in this browser session only."""
     st.subheader("AI model")
     from_env = llm.from_env()
-    options = (["Key from the .env file"] if from_env else []) + list(llm.PLATFORMS)
+    options = (["Default RoleGuard AI"] if from_env else []) + list(llm.PLATFORMS)
     platform = st.selectbox("Platform", options)
-    if platform == "Key from the .env file":
+    if platform == "Default RoleGuard AI":
         state.llm = from_env
         st.caption("Model: " + ", then ".join(from_env["models"]))
         return

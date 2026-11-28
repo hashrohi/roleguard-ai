@@ -149,7 +149,7 @@ staging system with test accounts. Each model is checked on its first 300 record
 The sidebar asks for the platform (Google Gemini, OpenAI, Anthropic, xAI, Groq), the API
 key and the model. "Load the models for this key" lists the model names that key can use.
 The key is held in the browser session only; it is never written to disk. If `.env` holds
-a key, "Key from the .env file" is offered as well. Only Gemini has been run end to end;
+a key, it is offered as "Default RoleGuard AI" and selected by default. Only Gemini has been run end to end;
 the other platforms use the same OpenAI-compatible client but are untested.
 
 ## Hosting the screen
