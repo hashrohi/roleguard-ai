@@ -80,4 +80,34 @@
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_head_of_sales'))]"/>
     </record>
+
+    <!-- ───────────── Record rules on loan applications ───────────── -->
+    <!-- Marketing has no access to loan applications at all. -->
+    <record id="rule_loan_officer_own" model="ir.rule">
+        <field name="name">Loan: officer sees own applications</field>
+        <field name="model_id" ref="model_rg_loan"/>
+        <field name="domain_force">[('officer_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_sales_officer'))]"/>
+    </record>
+
+    <record id="rule_loan_manager_branch" model="ir.rule">
+        <field name="name">Loan: manager sees own branch</field>
+        <field name="model_id" ref="model_rg_loan"/>
+        <field name="domain_force">[('branch_id', '=', user.rg_branch_id.id)]</field>
+        <field name="groups" eval="[(4, ref('group_branch_manager'))]"/>
+    </record>
+
+    <record id="rule_loan_compliance_all" model="ir.rule">
+        <field name="name">Loan: compliance sees all</field>
+        <field name="model_id" ref="model_rg_loan"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_compliance'))]"/>
+    </record>
+
+    <record id="rule_loan_head_all" model="ir.rule">
+        <field name="name">Loan: head of sales sees all</field>
+        <field name="model_id" ref="model_rg_loan"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_head_of_sales'))]"/>
+    </record>
 </odoo>

@@ -15,6 +15,13 @@ from roleguard.config import load_env
 ROOT = Path(__file__).resolve().parent
 
 
+def addons_path(odoo_home: Path) -> str:
+    """Stock Odoo addons plus this project's demo module. A standard Odoo checkout keeps
+    its apps in <home>/addons and the base module in <home>/odoo/addons."""
+    stock = [p for p in (odoo_home / "addons", odoo_home / "odoo" / "addons") if p.is_dir()]
+    return ",".join(str(p) for p in [*stock, ROOT / "addons"])
+
+
 def main() -> int:
     mode = sys.argv[1] if len(sys.argv) > 1 else "serve"
     env = load_env()
@@ -23,7 +30,7 @@ def main() -> int:
     cmd = [
         env.get("ODOO_PYTHON") or sys.executable,
         str(odoo_home / "odoo-bin"),
-        f"--addons-path={odoo_home / 'odoo' / 'addons'},{ROOT / 'addons'}",
+        f"--addons-path={addons_path(odoo_home)}",
         f"--data-dir={ROOT / '.odoo-data'}",
         f"--database={env['ODOO_DB']}",
         f"--db-filter=^{env['ODOO_DB']}$",

@@ -43,8 +43,10 @@ asks that a role can see records and the role can now also edit or delete them, 
 or delete access is a side effect. Also say so when the change fails to deliver what the ticket \
 asked for.
 
-When there are side effects, or the intent is not met, work out a corrected version of the \
-changed file and submit it with propose_fix. Give the complete new file content. The fix is \
+When there are side effects, or the intent is not met, work out the correction and submit it \
+with propose_fix: the complete new content of the one file that needs changing. That may be a \
+different file from the one the developer changed (for example a record rule in the security \
+XML when the developer only added a line to the access CSV). The fix is \
 only written to disk after a human approves it, so after proposing, write the full final \
 report about the change as it stands and end your turn. When you are \
 later told that an approved fix is on disk, load it, probe again under the label "after_fix", \

@@ -4,5 +4,9 @@ access_lead_manager,lead.manager,model_rg_lead,group_branch_manager,1,1,1,1
 access_lead_marketing,lead.marketing,model_rg_lead,group_marketing,1,1,0,0
 access_lead_compliance,lead.compliance,model_rg_lead,group_compliance,1,0,0,0
 access_lead_head,lead.head,model_rg_lead,group_head_of_sales,1,1,1,1
+access_loan_officer,loan.officer,model_rg_loan,group_sales_officer,1,1,1,0
+access_loan_manager,loan.manager,model_rg_loan,group_branch_manager,1,1,1,1
+access_loan_compliance,loan.compliance,model_rg_loan,group_compliance,1,0,0,0
+access_loan_head,loan.head,model_rg_loan,group_head_of_sales,1,1,1,1
 access_branch_user,branch.user,model_rg_branch,base.group_user,1,0,0,0
 access_branch_head,branch.head,model_rg_branch,group_head_of_sales,1,1,1,1

@@ -67,11 +67,22 @@ No agent framework is used; the tool loop is about 40 lines in `roleguard/agent.
 
 ## Setup
 
-1. You need an Odoo 19 Community checkout with its Python environment, and PostgreSQL.
-2. Copy `.env.example` to `.env` and fill in `ODOO_HOME`, `ODOO_PYTHON` and the database user.
-   Add `LLM_API_KEY` and `LLM_MODEL` to turn the AI agent on (`python cli.py models` lists
-   the model names your key can use). Without them the tool runs in offline mode: the same checks and tables, without the explanation and the fix.
-3. Install and start:
+1. You need PostgreSQL, Python 3.11 and git.
+2. Get Odoo 19 Community and give it its own Python environment (kept apart from the
+   agent's environment):
+
+```bash
+git clone --depth 1 --branch 19.0 https://github.com/odoo/odoo.git ../odoo19-community
+python -m venv .venv-odoo
+.venv-odoo/Scripts/pip install -r ../odoo19-community/requirements.txt
+```
+
+3. Copy `.env.example` to `.env` and fill in `ODOO_HOME` (the Odoo folder), `ODOO_PYTHON`
+   (the Python inside `.venv-odoo`) and the database user. Add `LLM_API_KEY` and `LLM_MODEL`
+   to turn the AI agent on (`python cli.py models` lists the model names your key can use),
+   or enter them on the screen. Without a key the same checks and tables run, without the
+   explanation and the fix.
+4. Install the agent and start:
 
 ```bash
 python -m venv .venv
@@ -96,13 +107,17 @@ Prepared changes (`scenarios/`):
 | Officers cover for colleagues on leave | Officers see their branch's leads | Officers get nothing new; Marketing, Compliance and Head of Sales lose every lead |
 | Marketing fills in the campaign name | Marketing edits one field | Marketing can edit every field of every lead |
 | Officers delete their own mistaken leads | Officers delete own leads | Exactly that: a safe change |
+| Marketing reports on approved loans | Marketing sees approved and disbursed loan applications | Marketing sees every loan application, including drafts and rejected ones |
+
+The demo app has two models, Bank Leads (`rg.lead`) and Loan Applications (`rg.loan`), so a
+review shows the impact on both. The made-up data uses Indian branches, names and rupee amounts.
 
 The same engine also runs from the terminal: `python cli.py` lists the commands.
 
 ## Project layout
 
 ```
-addons/roleguard_demo/   demo Odoo module: a small bank lead register, 5 roles, made-up data
+addons/roleguard_demo/   demo Odoo module: bank leads and loan applications, 5 roles, made-up data
 roleguard/probe.py       log in as each role, snapshot, compare
 roleguard/agent.py       the AI agent and its tools
 roleguard/workspace.py   code diff, demo scenarios, module reload

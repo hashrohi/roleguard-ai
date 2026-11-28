@@ -11,8 +11,11 @@ import streamlit as st
 
 from roleguard import llm, offline, probe, remote, workspace
 from roleguard.agent import RoleGuardAgent
-from roleguard.config import load_env
+from roleguard.config import load_env, load_targets
 from roleguard.odoo_client import admin_session
+
+# Friendly names for the demo models, e.g. rg.loan -> Loan Application.
+MODEL_LABELS = {name: cfg.get("label", name) for name, cfg in load_targets()["models"].items()}
 
 BASELINE = "baseline"
 LOST, GAINED = "background-color: #f8d0d0; color: #7a1010", "background-color: #fde9b8; color: #6b4a00"
@@ -65,7 +68,7 @@ def impact_table(before: dict, after: dict):
             b, a = b_role["models"][model], a_role["models"][model]
             row, style = {"Role": role}, {"Role": ""}
             if many_models:
-                row["Model"], style["Model"] = model, ""
+                row["Model"], style["Model"] = MODEL_LABELS.get(model, model), ""
             for column, key in (("Can open", "read"), ("Can edit", "write"), ("Can delete", "unlink")):
                 row[column], style[column] = cell(b[key], a[key], total)
             if b["create"] == a["create"]:

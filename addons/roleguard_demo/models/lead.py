@@ -8,6 +8,11 @@ SENSITIVE_GROUPS = (
 )
 
 
+def rupee(self):
+    """Default currency of every amount in the demo: Indian Rupee."""
+    return self.env.ref("base.INR")
+
+
 class Branch(models.Model):
     _name = "rg.branch"
     _description = "Bank Branch"
@@ -33,7 +38,7 @@ class Lead(models.Model):
         [
             ("savings", "Savings Account"),
             ("loan", "Personal Loan"),
-            ("mortgage", "Mortgage"),
+            ("mortgage", "Home Loan"),
             ("card", "Credit Card"),
         ],
         default="savings",
@@ -48,9 +53,10 @@ class Lead(models.Model):
     officer_id = fields.Many2one(
         "res.users", string="Sales Officer", default=lambda self: self.env.user
     )
-    expected_amount = fields.Float()
+    currency_id = fields.Many2one("res.currency", default=rupee, required=True)
+    expected_amount = fields.Monetary(currency_field="currency_id")
     campaign = fields.Char()
     # Sensitive: only some roles may see these two.
-    account_balance = fields.Float(groups=SENSITIVE_GROUPS)
-    national_id = fields.Char(string="National ID", groups=SENSITIVE_GROUPS)
+    account_balance = fields.Monetary(currency_field="currency_id", groups=SENSITIVE_GROUPS)
+    national_id = fields.Char(string="PAN Number", groups=SENSITIVE_GROUPS)
     notes = fields.Text()

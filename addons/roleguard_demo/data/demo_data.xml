@@ -1,205 +1,340 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Made-up demo data. No real people, customers or accounts. -->
 <odoo noupdate="1">
-    <record id="branch_bole" model="rg.branch"><field name="name">Bole Branch</field><field name="city">Addis Ababa</field></record>
-    <record id="branch_piassa" model="rg.branch"><field name="name">Piassa Branch</field><field name="city">Addis Ababa</field></record>
+    <!-- Amounts are in Indian Rupees and numbers use Indian digit grouping (12,50,000). -->
+    <record id="base.INR" model="res.currency"><field name="active" eval="True"/></record>
+    <record id="base.main_company" model="res.company"><field name="currency_id" ref="base.INR"/></record>
+    <record id="base.lang_en_IN" model="res.lang"><field name="active" eval="True"/></record>
+    <record id="base.user_admin" model="res.users"><field name="lang">en_IN</field></record>
+
+    <record id="branch_andheri" model="rg.branch"><field name="name">Andheri Branch</field><field name="city">Mumbai</field></record>
+    <record id="branch_cp" model="rg.branch"><field name="name">Connaught Place Branch</field><field name="city">New Delhi</field></record>
 
     <record id="user_officer_a" model="res.users">
-        <field name="name">Abel Tesfaye (Officer, Bole)</field>
+        <field name="name">Rohan Mehta (Officer, Andheri)</field>
         <field name="login">officer.a</field>
         <field name="password">roleguard</field>
+        <field name="lang">en_IN</field>
         <field name="group_ids" eval="[(6, 0, [ref('group_sales_officer')])]"/>
-        <field name="rg_branch_id" ref="branch_bole"/>
+        <field name="rg_branch_id" ref="branch_andheri"/>
     </record>
     <record id="user_officer_a2" model="res.users">
-        <field name="name">Sara Mekonnen (Officer, Bole)</field>
+        <field name="name">Priya Nair (Officer, Andheri)</field>
         <field name="login">officer.a2</field>
         <field name="password">roleguard</field>
+        <field name="lang">en_IN</field>
         <field name="group_ids" eval="[(6, 0, [ref('group_sales_officer')])]"/>
-        <field name="rg_branch_id" ref="branch_bole"/>
+        <field name="rg_branch_id" ref="branch_andheri"/>
     </record>
     <record id="user_officer_b" model="res.users">
-        <field name="name">Dawit Haile (Officer, Piassa)</field>
+        <field name="name">Arjun Singh (Officer, Connaught Place)</field>
         <field name="login">officer.b</field>
         <field name="password">roleguard</field>
+        <field name="lang">en_IN</field>
         <field name="group_ids" eval="[(6, 0, [ref('group_sales_officer')])]"/>
-        <field name="rg_branch_id" ref="branch_piassa"/>
+        <field name="rg_branch_id" ref="branch_cp"/>
     </record>
     <record id="user_manager_a" model="res.users">
-        <field name="name">Hana Girma (Manager, Bole)</field>
+        <field name="name">Kavita Deshmukh (Manager, Andheri)</field>
         <field name="login">manager.a</field>
         <field name="password">roleguard</field>
+        <field name="lang">en_IN</field>
         <field name="group_ids" eval="[(6, 0, [ref('group_branch_manager')])]"/>
-        <field name="rg_branch_id" ref="branch_bole"/>
+        <field name="rg_branch_id" ref="branch_andheri"/>
     </record>
     <record id="user_manager_b" model="res.users">
-        <field name="name">Yonas Bekele (Manager, Piassa)</field>
+        <field name="name">Vikram Malhotra (Manager, Connaught Place)</field>
         <field name="login">manager.b</field>
         <field name="password">roleguard</field>
+        <field name="lang">en_IN</field>
         <field name="group_ids" eval="[(6, 0, [ref('group_branch_manager')])]"/>
-        <field name="rg_branch_id" ref="branch_piassa"/>
+        <field name="rg_branch_id" ref="branch_cp"/>
     </record>
     <record id="user_marketing" model="res.users">
-        <field name="name">Lily Tadesse (Marketing)</field>
+        <field name="name">Ananya Iyer (Marketing)</field>
         <field name="login">marketing</field>
         <field name="password">roleguard</field>
+        <field name="lang">en_IN</field>
         <field name="group_ids" eval="[(6, 0, [ref('group_marketing')])]"/>
     </record>
     <record id="user_compliance" model="res.users">
-        <field name="name">Samuel Kebede (Compliance)</field>
+        <field name="name">Suresh Reddy (Compliance)</field>
         <field name="login">compliance</field>
         <field name="password">roleguard</field>
+        <field name="lang">en_IN</field>
         <field name="group_ids" eval="[(6, 0, [ref('group_compliance')])]"/>
     </record>
     <record id="user_head" model="res.users">
-        <field name="name">Martha Alemu (Head of Sales)</field>
+        <field name="name">Meera Kapoor (Head of Sales)</field>
         <field name="login">head</field>
         <field name="password">roleguard</field>
+        <field name="lang">en_IN</field>
         <field name="group_ids" eval="[(6, 0, [ref('group_head_of_sales')])]"/>
     </record>
 
     <record id="lead_01" model="rg.lead">
         <field name="name">Home loan enquiry</field>
-        <field name="customer_name">Kebede Trading PLC</field>
+        <field name="customer_name">Sharma Traders Pvt Ltd</field>
         <field name="product">mortgage</field>
         <field name="stage">qualified</field>
-        <field name="expected_amount">2500000</field>
-        <field name="campaign">Housing Expo</field>
-        <field name="account_balance">480000</field>
-        <field name="national_id">ET-1000001</field>
-        <field name="branch_id" ref="branch_bole"/>
+        <field name="expected_amount">7500000</field>
+        <field name="campaign">Home Loan Mela</field>
+        <field name="account_balance">1840000</field>
+        <field name="national_id">DEMOP0001A</field>
+        <field name="branch_id" ref="branch_andheri"/>
         <field name="officer_id" ref="user_officer_a"/>
     </record>
     <record id="lead_02" model="rg.lead">
         <field name="name">Salary account</field>
-        <field name="customer_name">Meron Assefa</field>
+        <field name="customer_name">Neha Gupta</field>
         <field name="product">savings</field>
         <field name="stage">new</field>
-        <field name="expected_amount">30000</field>
+        <field name="expected_amount">50000</field>
         <field name="campaign">Walk-in</field>
-        <field name="account_balance">12000</field>
-        <field name="national_id">ET-1000002</field>
-        <field name="branch_id" ref="branch_bole"/>
+        <field name="account_balance">32000</field>
+        <field name="national_id">DEMOP0002B</field>
+        <field name="branch_id" ref="branch_andheri"/>
         <field name="officer_id" ref="user_officer_a"/>
     </record>
     <record id="lead_03" model="rg.lead">
         <field name="name">Credit card upgrade</field>
-        <field name="customer_name">Biniam Worku</field>
+        <field name="customer_name">Amit Verma</field>
         <field name="product">card</field>
         <field name="stage">won</field>
-        <field name="expected_amount">80000</field>
-        <field name="campaign">SMS Blast</field>
-        <field name="account_balance">95000</field>
-        <field name="national_id">ET-1000003</field>
-        <field name="branch_id" ref="branch_bole"/>
+        <field name="expected_amount">300000</field>
+        <field name="campaign">SMS Campaign</field>
+        <field name="account_balance">215000</field>
+        <field name="national_id">DEMOP0003C</field>
+        <field name="branch_id" ref="branch_andheri"/>
         <field name="officer_id" ref="user_officer_a"/>
     </record>
     <record id="lead_04" model="rg.lead">
         <field name="name">Car loan</field>
-        <field name="customer_name">Tigist Lemma</field>
+        <field name="customer_name">Pooja Joshi</field>
         <field name="product">loan</field>
         <field name="stage">new</field>
-        <field name="expected_amount">900000</field>
+        <field name="expected_amount">1200000</field>
         <field name="campaign">Radio Ad</field>
-        <field name="account_balance">150000</field>
-        <field name="national_id">ET-1000004</field>
-        <field name="branch_id" ref="branch_bole"/>
+        <field name="account_balance">450000</field>
+        <field name="national_id">DEMOP0004D</field>
+        <field name="branch_id" ref="branch_andheri"/>
         <field name="officer_id" ref="user_officer_a"/>
     </record>
     <record id="lead_05" model="rg.lead">
         <field name="name">Business savings</field>
-        <field name="customer_name">Addis Coffee Export</field>
+        <field name="customer_name">Konkan Spices Exports</field>
         <field name="product">savings</field>
         <field name="stage">qualified</field>
-        <field name="expected_amount">1200000</field>
+        <field name="expected_amount">2500000</field>
         <field name="campaign">Trade Fair</field>
-        <field name="account_balance">2300000</field>
-        <field name="national_id">ET-1000005</field>
-        <field name="branch_id" ref="branch_bole"/>
+        <field name="account_balance">6300000</field>
+        <field name="national_id">DEMOP0005E</field>
+        <field name="branch_id" ref="branch_andheri"/>
         <field name="officer_id" ref="user_officer_a2"/>
     </record>
     <record id="lead_06" model="rg.lead">
         <field name="name">Personal loan</field>
-        <field name="customer_name">Henok Desta</field>
+        <field name="customer_name">Rahul Chatterjee</field>
         <field name="product">loan</field>
         <field name="stage">lost</field>
-        <field name="expected_amount">200000</field>
+        <field name="expected_amount">500000</field>
         <field name="campaign">Walk-in</field>
-        <field name="account_balance">8000</field>
-        <field name="national_id">ET-1000006</field>
-        <field name="branch_id" ref="branch_bole"/>
+        <field name="account_balance">18000</field>
+        <field name="national_id">DEMOP0006F</field>
+        <field name="branch_id" ref="branch_andheri"/>
         <field name="officer_id" ref="user_officer_a2"/>
     </record>
     <record id="lead_07" model="rg.lead">
-        <field name="name">Mortgage refinance</field>
-        <field name="customer_name">Selam Abebe</field>
+        <field name="name">Home loan balance transfer</field>
+        <field name="customer_name">Sneha Kulkarni</field>
         <field name="product">mortgage</field>
         <field name="stage">new</field>
-        <field name="expected_amount">1800000</field>
-        <field name="campaign">Housing Expo</field>
-        <field name="account_balance">310000</field>
-        <field name="national_id">ET-1000007</field>
-        <field name="branch_id" ref="branch_bole"/>
+        <field name="expected_amount">4200000</field>
+        <field name="campaign">Home Loan Mela</field>
+        <field name="account_balance">910000</field>
+        <field name="national_id">DEMOP0007G</field>
+        <field name="branch_id" ref="branch_andheri"/>
         <field name="officer_id" ref="user_officer_a2"/>
     </record>
     <record id="lead_08" model="rg.lead">
         <field name="name">Student account</field>
-        <field name="customer_name">Nahom Getachew</field>
+        <field name="customer_name">Aditya Bansal</field>
         <field name="product">savings</field>
         <field name="stage">new</field>
-        <field name="expected_amount">5000</field>
+        <field name="expected_amount">10000</field>
         <field name="campaign">Campus Drive</field>
-        <field name="account_balance">1500</field>
-        <field name="national_id">ET-1000008</field>
-        <field name="branch_id" ref="branch_piassa"/>
+        <field name="account_balance">4500</field>
+        <field name="national_id">DEMOP0008H</field>
+        <field name="branch_id" ref="branch_cp"/>
         <field name="officer_id" ref="user_officer_b"/>
     </record>
     <record id="lead_09" model="rg.lead">
         <field name="name">Shop expansion loan</field>
-        <field name="customer_name">Piassa Electronics</field>
+        <field name="customer_name">Chandni Chowk Electronics</field>
         <field name="product">loan</field>
         <field name="stage">qualified</field>
-        <field name="expected_amount">650000</field>
+        <field name="expected_amount">1800000</field>
         <field name="campaign">Trade Fair</field>
-        <field name="account_balance">220000</field>
-        <field name="national_id">ET-1000009</field>
-        <field name="branch_id" ref="branch_piassa"/>
+        <field name="account_balance">720000</field>
+        <field name="national_id">DEMOP0009J</field>
+        <field name="branch_id" ref="branch_cp"/>
         <field name="officer_id" ref="user_officer_b"/>
     </record>
     <record id="lead_10" model="rg.lead">
-        <field name="name">Gold card</field>
-        <field name="customer_name">Rahel Mulugeta</field>
+        <field name="name">Platinum card</field>
+        <field name="customer_name">Ritu Agarwal</field>
         <field name="product">card</field>
         <field name="stage">new</field>
-        <field name="expected_amount">120000</field>
-        <field name="campaign">SMS Blast</field>
-        <field name="account_balance">400000</field>
-        <field name="national_id">ET-1000010</field>
-        <field name="branch_id" ref="branch_piassa"/>
+        <field name="expected_amount">400000</field>
+        <field name="campaign">SMS Campaign</field>
+        <field name="account_balance">1250000</field>
+        <field name="national_id">DEMOP0010K</field>
+        <field name="branch_id" ref="branch_cp"/>
         <field name="officer_id" ref="user_officer_b"/>
     </record>
     <record id="lead_11" model="rg.lead">
-        <field name="name">Diaspora mortgage</field>
-        <field name="customer_name">Elias Tefera</field>
+        <field name="name">NRI home loan</field>
+        <field name="customer_name">Harpreet Sandhu</field>
         <field name="product">mortgage</field>
         <field name="stage">won</field>
-        <field name="expected_amount">3200000</field>
-        <field name="campaign">Diaspora Week</field>
-        <field name="account_balance">900000</field>
-        <field name="national_id">ET-1000011</field>
-        <field name="branch_id" ref="branch_piassa"/>
+        <field name="expected_amount">9500000</field>
+        <field name="campaign">NRI Week</field>
+        <field name="account_balance">2700000</field>
+        <field name="national_id">DEMOP0011L</field>
+        <field name="branch_id" ref="branch_cp"/>
         <field name="officer_id" ref="user_officer_b"/>
     </record>
     <record id="lead_12" model="rg.lead">
         <field name="name">Fixed deposit</field>
-        <field name="customer_name">Mulu Textile</field>
+        <field name="customer_name">Yamuna Textiles</field>
         <field name="product">savings</field>
         <field name="stage">new</field>
-        <field name="expected_amount">750000</field>
-        <field name="campaign">Walk-in</field>
-        <field name="account_balance">1750000</field>
-        <field name="national_id">ET-1000012</field>
-        <field name="branch_id" ref="branch_piassa"/>
+        <field name="expected_amount">2000000</field>
+        <field name="campaign">Diwali Offer</field>
+        <field name="account_balance">5250000</field>
+        <field name="national_id">DEMOP0012M</field>
+        <field name="branch_id" ref="branch_cp"/>
+        <field name="officer_id" ref="user_officer_b"/>
+    </record>
+
+    <record id="loan_01" model="rg.loan">
+        <field name="name">LA/2026/0001</field>
+        <field name="customer_name">Sharma Traders Pvt Ltd</field>
+        <field name="loan_type">home</field>
+        <field name="status">approved</field>
+        <field name="amount">7500000</field>
+        <field name="tenure_months">240</field>
+        <field name="monthly_income">420000</field>
+        <field name="credit_score">782</field>
+        <field name="branch_id" ref="branch_andheri"/>
+        <field name="officer_id" ref="user_officer_a"/>
+    </record>
+    <record id="loan_02" model="rg.loan">
+        <field name="name">LA/2026/0002</field>
+        <field name="customer_name">Pooja Joshi</field>
+        <field name="loan_type">vehicle</field>
+        <field name="status">review</field>
+        <field name="amount">1200000</field>
+        <field name="tenure_months">60</field>
+        <field name="monthly_income">95000</field>
+        <field name="credit_score">731</field>
+        <field name="branch_id" ref="branch_andheri"/>
+        <field name="officer_id" ref="user_officer_a"/>
+    </record>
+    <record id="loan_03" model="rg.loan">
+        <field name="name">LA/2026/0003</field>
+        <field name="customer_name">Manoj Pillai</field>
+        <field name="loan_type">personal</field>
+        <field name="status">draft</field>
+        <field name="amount">350000</field>
+        <field name="tenure_months">36</field>
+        <field name="monthly_income">62000</field>
+        <field name="credit_score">698</field>
+        <field name="branch_id" ref="branch_andheri"/>
+        <field name="officer_id" ref="user_officer_a"/>
+    </record>
+    <record id="loan_04" model="rg.loan">
+        <field name="name">LA/2026/0004</field>
+        <field name="customer_name">Konkan Spices Exports</field>
+        <field name="loan_type">business</field>
+        <field name="status">disbursed</field>
+        <field name="amount">5000000</field>
+        <field name="tenure_months">84</field>
+        <field name="monthly_income">880000</field>
+        <field name="credit_score">801</field>
+        <field name="branch_id" ref="branch_andheri"/>
+        <field name="officer_id" ref="user_officer_a2"/>
+    </record>
+    <record id="loan_05" model="rg.loan">
+        <field name="name">LA/2026/0005</field>
+        <field name="customer_name">Rahul Chatterjee</field>
+        <field name="loan_type">personal</field>
+        <field name="status">rejected</field>
+        <field name="amount">500000</field>
+        <field name="tenure_months">48</field>
+        <field name="monthly_income">38000</field>
+        <field name="credit_score">612</field>
+        <field name="branch_id" ref="branch_andheri"/>
+        <field name="officer_id" ref="user_officer_a2"/>
+    </record>
+    <record id="loan_06" model="rg.loan">
+        <field name="name">LA/2026/0006</field>
+        <field name="customer_name">Sneha Kulkarni</field>
+        <field name="loan_type">home</field>
+        <field name="status">review</field>
+        <field name="amount">4200000</field>
+        <field name="tenure_months">180</field>
+        <field name="monthly_income">185000</field>
+        <field name="credit_score">756</field>
+        <field name="branch_id" ref="branch_andheri"/>
+        <field name="officer_id" ref="user_officer_a2"/>
+    </record>
+    <record id="loan_07" model="rg.loan">
+        <field name="name">LA/2026/0007</field>
+        <field name="customer_name">Chandni Chowk Electronics</field>
+        <field name="loan_type">business</field>
+        <field name="status">approved</field>
+        <field name="amount">1800000</field>
+        <field name="tenure_months">60</field>
+        <field name="monthly_income">310000</field>
+        <field name="credit_score">744</field>
+        <field name="branch_id" ref="branch_cp"/>
+        <field name="officer_id" ref="user_officer_b"/>
+    </record>
+    <record id="loan_08" model="rg.loan">
+        <field name="name">LA/2026/0008</field>
+        <field name="customer_name">Harpreet Sandhu</field>
+        <field name="loan_type">home</field>
+        <field name="status">disbursed</field>
+        <field name="amount">9500000</field>
+        <field name="tenure_months">240</field>
+        <field name="monthly_income">650000</field>
+        <field name="credit_score">815</field>
+        <field name="branch_id" ref="branch_cp"/>
+        <field name="officer_id" ref="user_officer_b"/>
+    </record>
+    <record id="loan_09" model="rg.loan">
+        <field name="name">LA/2026/0009</field>
+        <field name="customer_name">Aditya Bansal</field>
+        <field name="loan_type">education</field>
+        <field name="status">review</field>
+        <field name="amount">800000</field>
+        <field name="tenure_months">96</field>
+        <field name="monthly_income">0</field>
+        <field name="credit_score">0</field>
+        <field name="branch_id" ref="branch_cp"/>
+        <field name="officer_id" ref="user_officer_b"/>
+    </record>
+    <record id="loan_10" model="rg.loan">
+        <field name="name">LA/2026/0010</field>
+        <field name="customer_name">Deepak Rawat</field>
+        <field name="loan_type">vehicle</field>
+        <field name="status">draft</field>
+        <field name="amount">950000</field>
+        <field name="tenure_months">60</field>
+        <field name="monthly_income">78000</field>
+        <field name="credit_score">705</field>
+        <field name="branch_id" ref="branch_cp"/>
         <field name="officer_id" ref="user_officer_b"/>
     </record>
 </odoo>

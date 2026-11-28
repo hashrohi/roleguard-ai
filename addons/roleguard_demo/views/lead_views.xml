@@ -10,6 +10,7 @@
                 <field name="product"/>
                 <field name="branch_id"/>
                 <field name="officer_id"/>
+                <field name="currency_id" column_invisible="1"/>
                 <field name="expected_amount"/>
                 <field name="stage"/>
             </list>
@@ -35,6 +36,7 @@
                         <group>
                             <field name="branch_id"/>
                             <field name="officer_id"/>
+                            <field name="currency_id" invisible="1"/>
                             <field name="expected_amount"/>
                             <field name="account_balance"/>
                             <field name="national_id"/>
@@ -52,6 +54,61 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <menuitem id="menu_rg_root" name="Bank Leads" sequence="5"/>
+    <record id="view_rg_loan_list" model="ir.ui.view">
+        <field name="name">rg.loan.list</field>
+        <field name="model">rg.loan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="customer_name"/>
+                <field name="loan_type"/>
+                <field name="branch_id"/>
+                <field name="officer_id"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount"/>
+                <field name="tenure_months"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_rg_loan_form" model="ir.ui.view">
+        <field name="name">rg.loan.form</field>
+        <field name="model">rg.loan</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="status" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="customer_name"/>
+                            <field name="loan_type"/>
+                            <field name="tenure_months"/>
+                        </group>
+                        <group>
+                            <field name="branch_id"/>
+                            <field name="officer_id"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="amount"/>
+                            <field name="monthly_income"/>
+                            <field name="credit_score"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_rg_loan" model="ir.actions.act_window">
+        <field name="name">Loan Applications</field>
+        <field name="res_model">rg.loan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_rg_root" name="Bank Sales" sequence="5"/>
     <menuitem id="menu_rg_leads" name="Leads" parent="menu_rg_root" action="action_rg_lead" sequence="1"/>
+    <menuitem id="menu_rg_loans" name="Loan Applications" parent="menu_rg_root" action="action_rg_loan" sequence="2"/>
 </odoo>

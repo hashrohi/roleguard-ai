@@ -8,21 +8,29 @@
         "account_balance",
         "national_id"
       ]
+    },
+    "rg.loan": {
+      "label": "Loan Application",
+      "name_field": "name",
+      "sensitive_fields": [
+        "monthly_income",
+        "credit_score"
+      ]
     }
   },
   "roles": [
     {
-      "role": "Sales Officer (Bole)",
+      "role": "Sales Officer (Andheri)",
       "login": "officer.a",
       "password": "roleguard"
     },
     {
-      "role": "Sales Officer (Piassa)",
+      "role": "Sales Officer (Connaught Place)",
       "login": "officer.b",
       "password": "roleguard"
     },
     {
-      "role": "Branch Manager (Bole)",
+      "role": "Branch Manager (Andheri)",
       "login": "manager.a",
       "password": "roleguard"
     },
