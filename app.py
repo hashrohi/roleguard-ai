@@ -24,7 +24,7 @@ CODE_MODE, URL_MODE = "Code change (local demo)", "Any Odoo by URL (no code acce
 st.set_page_config(page_title="RoleGuard AI", layout="wide")
 state = st.session_state
 for key in ("agent", "report", "verify_report", "after_label", "ticket", "steps", "llm",
-            "remote_target", "remote_before", "remote_after", "remote_report"):
+            "remote_target", "remote_before", "remote_after", "remote_report", "remote_revert_log"):
     state.setdefault(key, None)
 state.setdefault("model_lists", {})
 
@@ -241,7 +241,8 @@ def page_code_mode():
 def page_url_mode():
     st.header("1. Connect to the application")
     st.write("Give the address of a running Odoo and one test login per role. RoleGuard only reads: "
-             "it logs in, searches and asks Odoo what each user may do. Use a test or staging "
+             "it logs in, searches and asks Odoo what each user may do. The one exception is the "
+             "Revert button, which restores access rules when you ask for it. Use a test or staging "
              "system and test accounts.")
     env = load_env()
     demo = None
@@ -276,7 +277,7 @@ def page_url_mode():
             st.error(str(error))
             return
         state.remote_target = target
-        state.remote_after = state.remote_report = None
+        state.remote_after = state.remote_report = state.remote_revert_log = None
         state.remote_before = run_with_steps(
             "Taking the baseline", lambda on_step: probe.probe_system(
                 target, "baseline", lambda text: on_step("probe", text)))
@@ -324,9 +325,31 @@ def page_url_mode():
         if changes:
             with st.expander("Access rules that changed"):
                 st.json(changes)
-        if st.button("Accept this state as the new baseline"):
+        st.subheader("Decide")
+        accept, undo = st.columns(2)
+        accept.write("The change is right: compare future changes against the current state.")
+        if accept.button("Accept this state as the new baseline"):
             state.remote_before, state.remote_after, state.remote_report = state.remote_after, None, None
+            state.remote_revert_log = None
             st.rerun()
+        undo.write("The change is wrong: put the access rules back to the baseline. "
+                   "This writes to the application.")
+        sure = undo.checkbox("Yes, change the access rules in the application", disabled=not changes)
+        if undo.button("Revert this change", disabled=not (changes and sure)):
+            with st.spinner("Restoring the access rules and checking every role again"):
+                state.remote_revert_log = remote.revert(target, before, state.remote_after)
+                state.remote_after = probe.probe_system(target, "after_revert")
+            left = probe.compare(before, state.remote_after)
+            state.remote_report = ("**Reverted.** Every role is back to the baseline." if not left["findings"]
+                                   else "**Reverted, but some access still differs from the baseline:**\n\n"
+                                   + offline.report(left))
+            st.rerun()
+        if not changes:
+            undo.caption("No access rule on the checked models changed, so there is nothing to revert here. "
+                         "If access differs anyway, the cause is elsewhere (for example a user's groups).")
+    if state.remote_revert_log:
+        st.subheader("What the revert did")
+        st.markdown("\n".join(f"- {line}" for line in state.remote_revert_log))
 
 
 # ───────────────────────── page ─────────────────────────

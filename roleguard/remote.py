@@ -43,3 +43,39 @@ def check_connection(target: dict) -> None:
         ok, result = admin.try_call(model, "search_count", [])
         if not ok:
             raise ValueError(f"Model '{model}' could not be read: {result}")
+
+
+def revert(target: dict, before: dict, after: dict) -> list[str]:
+    """Put the access rules of the checked models back to what the baseline recorded.
+
+    This is the only place where RoleGuard writes to the application, and only when a
+    person asks for it. Rules that were modified get their old values back, rules added
+    since the baseline are switched off (not deleted), and rules deleted since the
+    baseline are created again. Returns one plain line per action taken.
+    Changes made elsewhere (for example moving a user to another group) are not undone.
+    """
+    admin = target_admin(target)
+    actions = []
+    for model, label in (("ir.rule", "record rule"), ("ir.model.access", "access right")):
+        old, new = before["config"]["raw"][model], after["config"]["raw"][model]
+        for rec_id, values in old.items():
+            values = dict(values)
+            if "groups" in values:
+                values["groups"] = [(6, 0, values["groups"])]
+            if rec_id not in new:
+                ok, result = admin.try_call(model, "create", values)
+                done = "created again"
+            elif new[rec_id] != old[rec_id]:
+                values.pop("model_id")
+                ok, result = admin.try_call(model, "write", [int(rec_id)], values)
+                done = "restored"
+            else:
+                continue
+            actions.append(f"{label} '{values['name']}': {done}" if ok
+                           else f"{label} '{values['name']}': could NOT be restored ({result})")
+        for rec_id, values in new.items():
+            if rec_id not in old and values["active"]:
+                ok, result = admin.try_call(model, "write", [int(rec_id)], {"active": False})
+                actions.append(f"{label} '{values['name']}' (added after the baseline): switched off" if ok
+                               else f"{label} '{values['name']}': could NOT be switched off ({result})")
+    return actions

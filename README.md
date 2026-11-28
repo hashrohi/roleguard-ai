@@ -156,7 +156,11 @@ login per role).
 | **Code change (local demo)** | A change to a module's security files, on a machine that runs the test Odoo | Full agent: reads the diff, loads it, probes, explains, proposes a fix, re-checks after approval |
 | **Any Odoo by URL** | Only the application's address, an admin login and one test login per role | Baseline, then after someone changes access in the application: who gained or lost what, the rules that changed, and an AI explanation |
 
-URL mode needs no code and no server access. It is read-only and is meant for a test or
+URL mode needs no code and no server access. After a check you can accept the new state as
+the baseline, or revert: RoleGuard then restores the access rules it recorded in the baseline
+(modified rules get their old values, added rules are switched off, deleted rules are created
+again) and checks every role once more. Apart from that Revert button, which acts only when
+you confirm it, URL mode is read-only. It is meant for a test or
 staging system with test accounts. Each model is checked on its first 300 records.
 
 ## Choosing the AI model on the screen

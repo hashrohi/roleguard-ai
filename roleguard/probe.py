@@ -128,7 +128,7 @@ def _security_config(admin, models) -> dict:
     try:
         return _read_security_config(admin, models)
     except Exception:  # the login given may not read the rules: carry on without them
-        return {"record_rules": {}, "access_rights": {}}
+        return {"raw": {"ir.rule": {}, "ir.model.access": {}}, "record_rules": {}, "access_rights": {}}
 
 
 def _read_security_config(admin, models) -> dict:
@@ -152,7 +152,20 @@ def _read_security_config(admin, models) -> dict:
                        (("R", "perm_read"), ("W", "perm_write"), ("C", "perm_create"), ("D", "perm_unlink"))
                        if row[key])
 
+    perm_keys = ("perm_read", "perm_write", "perm_create", "perm_unlink")
     return {
+        # Exact records, keyed by id: used only to revert a change (see remote.revert).
+        "raw": {
+            "ir.rule": {str(r["id"]): {
+                "name": r["name"], "model_id": r["model_id"][0], "domain_force": r["domain_force"],
+                "groups": sorted(r["groups"]), "active": r["active"], **{k: r[k] for k in perm_keys},
+            } for r in rules},
+            "ir.model.access": {str(a["id"]): {
+                "name": a["name"], "model_id": a["model_id"][0],
+                "group_id": a["group_id"][0] if a["group_id"] else False,
+                "active": a["active"], **{k: a[k] for k in perm_keys},
+            } for a in acls},
+        },
         "record_rules": {
             r["name"]: {
                 "model": r["model_id"][1],
